@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <!-- ============================================================
+         MEDICINE STOCK & EXPIRY TRACKER - Frontend Page
+         This page tracks medicine inventory, predicts stock-outs,
+         and highlights medicines that are near expiry.
+         ============================================================ -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medicine Stock Tracker - Hospital AI</title>
+
+    <!-- Chart.js Library for nice graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- ============================================================
+         CSS STYLES
+         ============================================================ -->
+    <style>
+        /* ----- RESET AND BASE STYLES ----- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #a29bfe 0%, #6c5ce7 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* ----- CONTAINER ----- */
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        /* ----- NAVIGATION ----- */
+        .nav {
+            margin-bottom: 20px;
+        }
+
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: white;
+            text-decoration: none;
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 25px;
+            transition: background 0.3s;
+        }
+
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .back-btn::before {
+            content: "←";
+            font-size: 1.2rem;
+        }
+
+        /* ----- HEADER ----- */
+        header {
+            text-align: center;
+            color: white;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        /* ----- TABS ----- */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 15px 30px;
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .tab-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .tab-btn.active {
+            background: white;
+            color: #6c5ce7;
+        }
+
+        /* ----- MAIN CARD ----- */
+        .main-card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        /* ----- TAB CONTENT ----- */
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* ----- FORM STYLES ----- */
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .help-text {
+            font-size: 0.8rem;
+            color: #888;
+            margin-bottom: 8px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #6c5ce7;
+            box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.2);
+        }
+
+        /* ----- TWO COLUMN LAYOUT ----- */
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ----- BUTTONS ----- */
+        .submit-btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #a29bfe, #6c5ce7);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(108, 92, 231, 0.4);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* ----- LOADING SPINNER ----- */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #6c5ce7;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* ----- RESULT SECTION (Single Medicine) ----- */
+        .result-section {
+            display: none;
+            margin-top: 30px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Medicine result card */
+        .medicine-result {
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .medicine-header {
+            padding: 20px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .medicine-header h3 {
+            font-size: 1.3rem;
+        }
+
+        .attention-badge {
+            padding: 8px 15px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.3);
+            font-size: 0.9rem;
+        }
+
+        .medicine-body {
+            padding: 25px;
+            background: #f8f9fa;
+        }
+
+        /* Status rows */
+        .status-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .status-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .status-box {
+            padding: 20px;
+            border-radius: 10px;
+            background: white;
+            border-left: 4px solid #ccc;
+        }
+
+        .status-box h4 {
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .status-box .value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .status-box .label {
+            font-size: 0.9rem;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .status-box .message {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 0.9rem;
+        }
+
+        /* Reorder suggestion */
+        .reorder-box {
+            background: #e3f2fd;
+            border: 1px solid #2196f3;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .reorder-box h4 {
+            color: #1976d2;
+            margin-bottom: 10px;
+        }
+
+        /* ----- INVENTORY TABLE (Sample Data) ----- */
+        .inventory-section {
+            display: none;
+            margin-top: 20px;
+        }
+
+        .inventory-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            font-size: 0.9rem;
+        }
+
+        .inventory-table th,
+        .inventory-table td {
+            padding: 15px 10px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .inventory-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .inventory-table tr:hover {
+            background: #f5f5f5;
+        }
+
+        /* Status pills */
+        .status-pill {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .pill-green {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .pill-yellow {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .pill-orange {
+            background: #ffe0b2;
+            color: #e65100;
+        }
+
+        .pill-red {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .pill-black {
+            background: #343a40;
+            color: white;
+        }
+
+        /* ----- ERROR MESSAGE ----- */
+        .error-message {
+            background: #f8d7da;
+            border: 1px solid #dc3545;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            color: #721c24;
+            display: none;
+        }
+
+        /* ----- SUMMARY CARDS ----- */
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .summary-card {
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .summary-card .number {
+            font-size: 2.5rem;
+            font-weight: bold;
+        }
+
+        .summary-card .text {
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        .summary-purple {
+            background: linear-gradient(135deg, #a29bfe, #6c5ce7);
+            color: white;
+        }
+
+        .summary-red {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a5a);
+            color: white;
+        }
+
+        .summary-orange {
+            background: linear-gradient(135deg, #ffa726, #fb8c00);
+            color: white;
+        }
+
+        .summary-green {
+            background: linear-gradient(135deg, #66bb6a, #43a047);
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- ============================================================
+         MAIN CONTAINER
+         ============================================================ -->
+    <div class="container">
+
+        <!-- ============================================================
+             NAVIGATION
+             ============================================================ -->
+        <nav class="nav">
+            <a href="index.html" class="back-btn">Back to Dashboard</a>
+        </nav>
+
+        <!-- ============================================================
+             HEADER
+             ============================================================ -->
+        <header>
+            <h1>Medicine Stock & Expiry Tracker</h1>
+            <p>Track inventory, predict stock-outs, and monitor expiry dates</p>
+        </header>
+
+        <!-- ============================================================
+             TABS FOR SWITCHING VIEWS
+             ============================================================ -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="showTab('check')">Check Single Medicine</button>
+            <button class="tab-btn" onclick="showTab('inventory')">View Sample Inventory</button>
+        </div>
+
+        <!-- ============================================================
+             MAIN CARD
+             ============================================================ -->
+        <div class="main-card">
+
+            <!-- ==================== TAB 1: Check Single Medicine ==================== -->
+            <div class="tab-content active" id="checkTab">
+                <h2 style="margin-bottom: 20px; color: #333;">Check Medicine Status</h2>
+                <p style="color: #666; margin-bottom: 30px;">
+                    Enter medicine details to check stock levels and expiry status.
+                </p>
+
+                <form id="medicineForm">
+
+                    <!-- Medicine Name -->
+                    <div class="form-group">
+                        <label for="medicineName">Medicine Name</label>
+                        <input type="text" id="medicineName" placeholder="e.g., Paracetamol 500mg" required>
+                    </div>
+
+                    <!-- Current Stock and Daily Usage -->
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="currentStock">Current Stock (units)</label>
+                            <p class="help-text">How many units are in stock now</p>
+                            <input type="number" id="currentStock" placeholder="e.g., 100" min="0" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="dailyUsage">Daily Usage (units/day)</label>
+                            <p class="help-text">Average units used per day</p>
+                            <input type="number" id="dailyUsage" placeholder="e.g., 10" min="1" required>
+                        </div>
+                    </div>
+
+                    <!-- Expiry Date -->
+                    <div class="form-group">
+                        <label for="expiryDate">Expiry Date</label>
+                        <p class="help-text">When does this medicine expire?</p>
+                        <input type="date" id="expiryDate" required>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" class="submit-btn" id="submitBtn">
+                        Check Medicine Status
+                    </button>
+
+                </form>
+
+                <!-- Loading Indicator -->
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Analyzing medicine data...</p>
+                </div>
+
+                <!-- Error Message -->
+                <div class="error-message" id="errorMessage">
+                    <strong>Error!</strong> Could not connect to the server.
+                    Make sure medicine_stock_app.py is running on port 8003.
+                </div>
+
+                <!-- Result Section -->
+                <div class="result-section" id="resultSection">
+                    <div class="medicine-result">
+                        <div class="medicine-header" id="medicineHeader">
+                            <h3 id="medicineTitleResult">Medicine Name</h3>
+                            <span class="attention-badge" id="attentionBadge">Status</span>
+                        </div>
+
+                        <div class="medicine-body">
+                            <!-- Stock and Expiry Status -->
+                            <div class="status-row">
+                                <!-- Stock Status -->
+                                <div class="status-box" id="stockBox">
+                                    <h4>Stock Status</h4>
+                                    <div class="value" id="stockDays">0</div>
+                                    <div class="label">days until stockout</div>
+                                    <div class="message" id="stockMessage">Stock message here</div>
+                                </div>
+
+                                <!-- Expiry Status -->
+                                <div class="status-box" id="expiryBox">
+                                    <h4>Expiry Status</h4>
+                                    <div class="value" id="expiryDays">0</div>
+                                    <div class="label">days until expiry</div>
+                                    <div class="message" id="expiryMessage">Expiry message here</div>
+                                </div>
+                            </div>
+
+                            <!-- Additional Info -->
+                            <div class="status-row">
+                                <div class="status-box" style="border-left-color: #6c5ce7;">
+                                    <h4>Current Stock</h4>
+                                    <div class="value" id="currentStockValue">0</div>
+                                    <div class="label">units available</div>
+                                </div>
+
+                                <div class="status-box" style="border-left-color: #6c5ce7;">
+                                    <h4>Stockout Date</h4>
+                                    <div class="value" id="stockoutDate" style="font-size: 1.3rem;">--</div>
+                                    <div class="label">estimated date</div>
+                                </div>
+                            </div>
+
+                            <!-- Reorder Suggestion -->
+                            <div class="reorder-box" id="reorderBox" style="display: none;">
+                                <h4>Reorder Suggestion</h4>
+                                <p>Based on your usage, you should order <strong id="reorderQty">0</strong> units.</p>
+                                <p style="font-size: 0.9rem; color: #666; margin-top: 10px;">
+                                    This includes 7 days lead time + 14 days safety buffer.
+                                </p>
+                            </div>
+
+                            <!-- ==================== CHARTS SECTION ==================== -->
+                            <div class="charts-container" style="margin-top: 25px;">
+                                <!-- Row 1: Stock and Expiry Charts -->
+                                <div
+                                    style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+                                    <!-- Stock Days Chart -->
+                                    <div
+                                        style="background: white; padding: 20px; border-radius: 15px; border: 1px solid #e0e0e0;">
+                                        <h4 style="text-align: center; margin-bottom: 15px; color: #333;">Stock Level
+                                        </h4>
+                                        <canvas id="stockChart"></canvas>
+                                    </div>
+                                    <!-- Expiry Timeline Chart -->
+                                    <div
+                                        style="background: white; padding: 20px; border-radius: 15px; border: 1px solid #e0e0e0;">
+                                        <h4 style="text-align: center; margin-bottom: 15px; color: #333;">Days Remaining
+                                        </h4>
+                                        <canvas id="expiryChart"></canvas>
+                                    </div>
+                                </div>
+                                <!-- Row 2: Usage Projection and Status Radar -->
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                                    <!-- Line Chart for Usage Projection -->
+                                    <div
+                                        style="background: white; padding: 20px; border-radius: 15px; border: 1px solid #e0e0e0;">
+                                        <h4 style="text-align: center; margin-bottom: 15px; color: #333;">Stock
+                                            Projection
+                                        </h4>
+                                        <canvas id="projectionChart"></canvas>
+                                    </div>
+                                    <!-- Polar Chart for Status Overview -->
+                                    <div
+                                        style="background: white; padding: 20px; border-radius: 15px; border: 1px solid #e0e0e0;">
+                                        <h4 style="text-align: center; margin-bottom: 15px; color: #333;">Status
+                                            Overview
+                                        </h4>
+                                        <canvas id="statusPolarChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ==================== TAB 2: Sample Inventory ==================== -->
+            <div class="tab-content" id="inventoryTab">
+                <h2 style="margin-bottom: 20px; color: #333;">Sample Medicine Inventory</h2>
+                <p style="color: #666; margin-bottom: 30px;">
+                    This shows a sample inventory with stock and expiry analysis.
+                </p>
+
+                <button class="submit-btn" onclick="loadInventory()" id="loadInventoryBtn">
+                    Load Sample Inventory
+                </button>
+
+                <!-- Inventory Loading -->
+                <div class="loading" id="inventoryLoading">
+                    <div class="spinner"></div>
+                    <p>Loading inventory data...</p>
+                </div>
+
+                <!-- Inventory Error -->
+                <div class="error-message" id="inventoryError">
+                    <strong>Error!</strong> Could not load inventory.
+                    Make sure medicine_stock_app.py is running on port 8003.
+                </div>
+
+                <!-- Inventory Section -->
+                <div class="inventory-section" id="inventorySection">
+
+                    <!-- Summary Cards -->
+                    <div class="summary-cards">
+                        <div class="summary-card summary-purple">
+                            <div class="number" id="totalMedicines">0</div>
+                            <div class="text">Total Medicines</div>
+                        </div>
+                        <div class="summary-card summary-red">
+                            <div class="number" id="criticalStock">0</div>
+                            <div class="text">Critical Stock</div>
+                        </div>
+                        <div class="summary-card summary-orange">
+                            <div class="number" id="nearExpiry">0</div>
+                            <div class="text">Near Expiry</div>
+                        </div>
+                        <div class="summary-card summary-green">
+                            <div class="number" id="healthyStock">0</div>
+                            <div class="text">Healthy Stock</div>
+                        </div>
+                    </div>
+
+                    <!-- Inventory Charts - Row 1 -->
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+                        <div style="background: #f8f9fa; padding: 20px; border-radius: 15px;">
+                            <h4 style="text-align: center; margin-bottom: 15px; color: #333;">Stock Status Overview</h4>
+                            <canvas id="inventoryPieChart"></canvas>
+                        </div>
+                        <div style="background: #f8f9fa; padding: 20px; border-radius: 15px;">
+                            <h4 style="text-align: center; margin-bottom: 15px; color: #333;">Days Until Stockout</h4>
+                            <canvas id="inventoryBarChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Inventory Charts - Row 2 -->
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 30px;">
+                        <div style="background: #f8f9fa; padding: 20px; border-radius: 15px;">
+                            <h4 style="text-align: center; margin-bottom: 15px; color: #333;">Stock vs Usage Radar</h4>
+                            <canvas id="inventoryRadarChart"></canvas>
+                        </div>
+                        <div style="background: #f8f9fa; padding: 20px; border-radius: 15px;">
+                            <h4 style="text-align: center; margin-bottom: 15px; color: #333;">Expiry Timeline</h4>
+                            <canvas id="expiryLineChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Inventory Table -->
+                    <table class="inventory-table">
+                        <thead>
+                            <tr>
+                                <th>Medicine</th>
+                                <th>Stock</th>
+                                <th>Days Left</th>
+                                <th>Stock Status</th>
+                                <th>Expiry</th>
+                                <th>Expiry Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventoryTableBody">
+                            <!-- Data will be added by JavaScript -->
+                        </tbody>
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ============================================================
+         JAVASCRIPT - Handle form submission and display results
+         ============================================================ -->
+    <script>
+        // ============================================================
+        // TAB SWITCHING FUNCTION
+        // ============================================================
+        function showTab(tabName) {
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(function (tab) {
+                tab.classList.remove('active');
+            });
+
+            // Remove active class from all buttons
+            document.querySelectorAll('.tab-btn').forEach(function (btn) {
+                btn.classList.remove('active');
+            });
+
+            // Show selected tab
+            if (tabName === 'check') {
+                document.getElementById('checkTab').classList.add('active');
+                document.querySelectorAll('.tab-btn')[0].classList.add('active');
+            } else {
+                document.getElementById('inventoryTab').classList.add('active');
+                document.querySelectorAll('.tab-btn')[1].classList.add('active');
+            }
+        }
+
+        // ============================================================
+        // SINGLE MEDICINE CHECK FORM
+        // ============================================================
+        const form = document.getElementById('medicineForm');
+
+        form.addEventListener('submit', async function (event) {
+            event.preventDefault();
+
+            // Hide previous results and errors
+            document.getElementById('resultSection').style.display = 'none';
+            document.getElementById('errorMessage').style.display = 'none';
+
+            // Show loading
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('submitBtn').disabled = true;
+
+            // Collect form data
+            const medicineData = {
+                medicine_name: document.getElementById('medicineName').value,
+                current_stock: parseInt(document.getElementById('currentStock').value),
+                daily_usage: parseInt(document.getElementById('dailyUsage').value),
+                expiry_date: document.getElementById('expiryDate').value
+            };
+
+            console.log('Sending medicine data:', medicineData);
+
+            try {
+                // Send to backend
+                const response = await fetch('http://localhost:8003/check-medicine', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(medicineData)
+                });
+
+                if (!response.ok) {
+                    throw new Error('Server returned an error');
+                }
+
+                const result = await response.json();
+                console.log('Received result:', result);
+
+                displayMedicineResult(result);
+
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('errorMessage').style.display = 'block';
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('submitBtn').disabled = false;
+            }
+        });
+
+        // ============================================================
+        // DISPLAY SINGLE MEDICINE RESULT
+        // ============================================================
+
+        // Store chart instances
+        let stockChart = null;
+        let expiryChart = null;
+        let projectionChart = null;
+        let statusPolarChart = null;
+
+        function displayMedicineResult(result) {
+            // Update header
+            const header = document.getElementById('medicineHeader');
+            document.getElementById('medicineTitleResult').textContent = result.medicine_name;
+
+            // Set header color based on attention needed
+            if (result.needs_attention) {
+                header.style.background = 'linear-gradient(135deg, #ff6b6b, #ee5a5a)';
+                document.getElementById('attentionBadge').textContent = 'Needs Attention';
+            } else {
+                header.style.background = 'linear-gradient(135deg, #66bb6a, #43a047)';
+                document.getElementById('attentionBadge').textContent = 'Status OK';
+            }
+
+            // Update stock box
+            const stockBox = document.getElementById('stockBox');
+            document.getElementById('stockDays').textContent = result.days_until_stockout;
+            document.getElementById('stockMessage').textContent = result.stock_message;
+            stockBox.style.borderLeftColor = result.stock_color;
+            document.getElementById('stockMessage').style.background = getLightColor(result.stock_color);
+
+            // Update expiry box
+            const expiryBox = document.getElementById('expiryBox');
+            document.getElementById('expiryDays').textContent = result.days_until_expiry;
+            document.getElementById('expiryMessage').textContent = result.expiry_message;
+            expiryBox.style.borderLeftColor = result.expiry_color;
+            document.getElementById('expiryMessage').style.background = getLightColor(result.expiry_color);
+
+            // Update additional info
+            document.getElementById('currentStockValue').textContent = result.current_stock;
+            document.getElementById('stockoutDate').textContent = result.estimated_stockout_date;
+
+            // Show reorder suggestion if needed
+            const reorderBox = document.getElementById('reorderBox');
+            if (result.suggested_reorder_quantity > 0) {
+                reorderBox.style.display = 'block';
+                document.getElementById('reorderQty').textContent = result.suggested_reorder_quantity;
+            } else {
+                reorderBox.style.display = 'none';
+            }
+
+            // ============================================================
+            // CREATE CHARTS
+            // ============================================================
+
+            // Destroy old charts if they exist
+            if (stockChart) stockChart.destroy();
+            if (expiryChart) expiryChart.destroy();
+            if (projectionChart) projectionChart.destroy();
+            if (statusPolarChart) statusPolarChart.destroy();
+
+            // Get colors
+            const stockColor = getChartColor(result.stock_color);
+            const expiryColor = getChartColor(result.expiry_color);
+
+            // ----- CHART 1: Stock Level Doughnut -----
+            const stockCtx = document.getElementById('stockChart').getContext('2d');
+            const maxStock = result.current_stock + (result.suggested_reorder_quantity || 100);
+
+            stockChart = new Chart(stockCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Current Stock', 'Capacity'],
+                    datasets: [{
+                        data: [result.current_stock, maxStock - result.current_stock],
+                        backgroundColor: [stockColor, '#e0e0e0'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    cutout: '70%',
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                },
+                plugins: [{
+                    id: 'centerText',
+                    beforeDraw: function (chart) {
+                        const ctx = chart.ctx;
+                        const centerX = chart.width / 2;
+                        const centerY = chart.height / 2;
+
+                        ctx.save();
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.font = 'bold 24px Arial';
+                        ctx.fillStyle = stockColor;
+                        ctx.fillText(result.current_stock, centerX, centerY - 10);
+                        ctx.font = '12px Arial';
+                        ctx.fillStyle = '#666';
+                        ctx.fillText('units', centerX, centerY + 15);
+                        ctx.restore();
+                    }
+                }]
+            });
+
+            // ----- CHART 2: Days Remaining Bar Chart -----
+            const expiryCtx = document.getElementById('expiryChart').getContext('2d');
+
+            expiryChart = new Chart(expiryCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Days to Stockout', 'Days to Expiry'],
+                    datasets: [{
+                        label: 'Days Remaining',
+                        data: [result.days_until_stockout, result.days_until_expiry],
+                        backgroundColor: [stockColor, expiryColor],
+                        borderColor: [stockColor, expiryColor],
+                        borderWidth: 2,
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    indexAxis: 'y',
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            max: Math.max(result.days_until_stockout, result.days_until_expiry, 90) + 10
+                        }
+                    }
+                }
+            });
+
+            // ----- CHART 3: Stock Projection Line Chart -----
+            const projCtx = document.getElementById('projectionChart').getContext('2d');
+
+            // Generate projection data (next 30 days)
+            const dailyUsage = parseInt(document.getElementById('dailyUsage').value) || 10;
+            const startStock = result.current_stock;
+            const projectionLabels = [];
+            const projectionData = [];
+            const criticalLine = [];
+
+            for (let i = 0; i <= 30; i += 5) {
+                projectionLabels.push('Day ' + i);
+                projectionData.push(Math.max(0, startStock - (dailyUsage * i)));
+                criticalLine.push(dailyUsage * 7); // 1 week safety stock
+            }
+
+            projectionChart = new Chart(projCtx, {
+                type: 'line',
+                data: {
+                    labels: projectionLabels,
+                    datasets: [{
+                        label: 'Projected Stock',
+                        data: projectionData,
+                        borderColor: 'rgba(108, 92, 231, 1)',
+                        backgroundColor: 'rgba(108, 92, 231, 0.1)',
+                        fill: true,
+                        tension: 0.3,
+                        pointBackgroundColor: 'rgba(108, 92, 231, 1)',
+                        pointRadius: 5
+                    }, {
+                        label: 'Safety Level',
+                        data: criticalLine,
+                        borderColor: 'rgba(255, 99, 132, 0.8)',
+                        borderDash: [5, 5],
+                        pointRadius: 0,
+                        fill: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'bottom'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Units'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // ----- CHART 4: Status Polar Area Chart -----
+            const polarCtx = document.getElementById('statusPolarChart').getContext('2d');
+
+            // Calculate status scores (higher is better)
+            const stockScore = Math.min(100, result.days_until_stockout * 3);
+            const expiryScore = Math.min(100, result.days_until_expiry / 3);
+            const usageScore = Math.min(100, 100 - (dailyUsage * 2));
+            const overallScore = result.needs_attention ? 30 : 90;
+
+            statusPolarChart = new Chart(polarCtx, {
+                type: 'polarArea',
+                data: {
+                    labels: ['Stock Health', 'Expiry Safety', 'Usage Rate', 'Overall Status'],
+                    datasets: [{
+                        data: [
+                            Math.max(10, stockScore),
+                            Math.max(10, expiryScore),
+                            Math.max(10, usageScore),
+                            Math.max(10, overallScore)
+                        ],
+                        backgroundColor: [
+                            'rgba(40, 167, 69, 0.7)',
+                            'rgba(255, 193, 7, 0.7)',
+                            'rgba(54, 162, 235, 0.7)',
+                            result.needs_attention ? 'rgba(220, 53, 69, 0.7)' : 'rgba(108, 92, 231, 0.7)'
+                        ],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        r: {
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+
+            // Show result section
+            document.getElementById('resultSection').style.display = 'block';
+            document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Get chart color from status color
+        function getChartColor(color) {
+            const colors = {
+                'green': '#28a745',
+                'yellow': '#ffc107',
+                'orange': '#ff9800',
+                'red': '#dc3545',
+                'black': '#343a40'
+            };
+            return colors[color] || '#6c5ce7';
+        }
+
+        // ============================================================
+        // LOAD SAMPLE INVENTORY
+        // ============================================================
+        async function loadInventory() {
+            // Hide previous results and errors
+            document.getElementById('inventorySection').style.display = 'none';
+            document.getElementById('inventoryError').style.display = 'none';
+
+            // Show loading
+            document.getElementById('inventoryLoading').style.display = 'block';
+            document.getElementById('loadInventoryBtn').disabled = true;
+
+            try {
+                // Fetch sample inventory from backend
+                const response = await fetch('http://localhost:8003/sample-inventory');
+
+                if (!response.ok) {
+                    throw new Error('Server returned an error');
+                }
+
+                const data = await response.json();
+                console.log('Received inventory:', data);
+
+                displayInventory(data);
+
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('inventoryError').style.display = 'block';
+            } finally {
+                document.getElementById('inventoryLoading').style.display = 'none';
+                document.getElementById('loadInventoryBtn').disabled = false;
+            }
+        }
+
+        // ============================================================
+        // DISPLAY INVENTORY DATA
+        // ============================================================
+        function displayInventory(data) {
+            // Update summary cards
+            document.getElementById('totalMedicines').textContent = data.inventory_count;
+
+            // Count different statuses
+            let criticalCount = 0;
+            let nearExpiryCount = 0;
+            let healthyCount = 0;
+
+            data.medicines.forEach(function (med) {
+                if (med.stock_status === 'Critical' || med.stock_status === 'Low') {
+                    criticalCount++;
+                } else if (med.stock_status === 'Good') {
+                    healthyCount++;
+                }
+
+                if (med.expiry_status === 'Critical' || med.expiry_status === 'Warning') {
+                    nearExpiryCount++;
+                }
+            });
+
+            document.getElementById('criticalStock').textContent = criticalCount;
+            document.getElementById('nearExpiry').textContent = nearExpiryCount;
+            document.getElementById('healthyStock').textContent = healthyCount;
+
+            // ============================================================
+            // CREATE INVENTORY CHARTS
+            // ============================================================
+
+            // ----- PIE CHART: Stock Status Distribution -----
+            const pieCtx = document.getElementById('inventoryPieChart').getContext('2d');
+
+            // Destroy existing chart if any
+            if (window.inventoryPieChart) window.inventoryPieChart.destroy();
+
+            window.inventoryPieChart = new Chart(pieCtx, {
+                type: 'pie',
+                data: {
+                    labels: ['Critical/Low', 'Near Expiry', 'Healthy'],
+                    datasets: [{
+                        data: [criticalCount, nearExpiryCount, healthyCount],
+                        backgroundColor: [
+                            'rgba(220, 53, 69, 0.8)',
+                            'rgba(255, 193, 7, 0.8)',
+                            'rgba(40, 167, 69, 0.8)'
+                        ],
+                        borderColor: [
+                            'rgba(220, 53, 69, 1)',
+                            'rgba(255, 193, 7, 1)',
+                            'rgba(40, 167, 69, 1)'
+                        ],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+
+            // ----- BAR CHART: Days Until Stockout -----
+            const barCtx = document.getElementById('inventoryBarChart').getContext('2d');
+
+            // Destroy existing chart if any
+            if (window.inventoryBarChart) window.inventoryBarChart.destroy();
+
+            // Prepare data for bar chart
+            const medicineNames = data.medicines.map(m => m.medicine_name.split(' ')[0]); // Short names
+            const stockoutDays = data.medicines.map(m => m.days_until_stockout);
+            const barColors = data.medicines.map(m => getChartColor(m.stock_color));
+
+            window.inventoryBarChart = new Chart(barCtx, {
+                type: 'bar',
+                data: {
+                    labels: medicineNames,
+                    datasets: [{
+                        label: 'Days Until Stockout',
+                        data: stockoutDays,
+                        backgroundColor: barColors,
+                        borderColor: barColors,
+                        borderWidth: 1,
+                        borderRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Days'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        }
+                    }
+                }
+            });
+
+            // ----- RADAR CHART: Stock vs Usage -----
+            const radarCtx = document.getElementById('inventoryRadarChart').getContext('2d');
+
+            // Destroy existing chart if any
+            if (window.inventoryRadarChart) window.inventoryRadarChart.destroy();
+
+            // Normalize data for radar (scale 0-100)
+            const maxStock = Math.max(...data.medicines.map(m => m.current_stock));
+            const maxUsage = Math.max(...data.medicines.map(m => m.daily_usage));
+
+            const normalizedStocks = data.medicines.map(m => (m.current_stock / maxStock) * 100);
+            const normalizedUsage = data.medicines.map(m => (m.daily_usage / maxUsage) * 100);
+
+            window.inventoryRadarChart = new Chart(radarCtx, {
+                type: 'radar',
+                data: {
+                    labels: medicineNames,
+                    datasets: [{
+                        label: 'Stock Level',
+                        data: normalizedStocks,
+                        backgroundColor: 'rgba(108, 92, 231, 0.2)',
+                        borderColor: 'rgba(108, 92, 231, 1)',
+                        borderWidth: 2,
+                        pointBackgroundColor: 'rgba(108, 92, 231, 1)'
+                    }, {
+                        label: 'Daily Usage',
+                        data: normalizedUsage,
+                        backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                        borderColor: 'rgba(255, 99, 132, 1)',
+                        borderWidth: 2,
+                        pointBackgroundColor: 'rgba(255, 99, 132, 1)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        r: {
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+
+            // ----- LINE CHART: Expiry Timeline -----
+            const lineCtx = document.getElementById('expiryLineChart').getContext('2d');
+
+            // Destroy existing chart if any
+            if (window.expiryLineChart) window.expiryLineChart.destroy();
+
+            const expiryDays = data.medicines.map(m => m.days_until_expiry);
+            const lineColors = data.medicines.map(m => getChartColor(m.expiry_color));
+
+            window.expiryLineChart = new Chart(lineCtx, {
+                type: 'line',
+                data: {
+                    labels: medicineNames,
+                    datasets: [{
+                        label: 'Days Until Expiry',
+                        data: expiryDays,
+                        borderColor: 'rgba(255, 193, 7, 1)',
+                        backgroundColor: 'rgba(255, 193, 7, 0.1)',
+                        fill: true,
+                        tension: 0.3,
+                        pointBackgroundColor: lineColors,
+                        pointBorderColor: '#fff',
+                        pointRadius: 8,
+                        pointHoverRadius: 10
+                    }, {
+                        label: 'Warning Level (30 days)',
+                        data: Array(medicineNames.length).fill(30),
+                        borderColor: 'rgba(255, 99, 132, 0.8)',
+                        borderDash: [5, 5],
+                        pointRadius: 0,
+                        fill: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'bottom'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Days'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Populate table
+            const tbody = document.getElementById('inventoryTableBody');
+            tbody.innerHTML = '';
+
+            data.medicines.forEach(function (med) {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><strong>${med.medicine_name}</strong><br><small style="color: #888;">${med.category}</small></td>
+                    <td>${med.current_stock}</td>
+                    <td>${med.days_until_stockout}</td>
+                    <td><span class="status-pill ${getPillClass(med.stock_color)}">${med.stock_status}</span></td>
+                    <td>${med.expiry_date}<br><small style="color: #888;">${med.days_until_expiry} days</small></td>
+                    <td><span class="status-pill ${getPillClass(med.expiry_color)}">${med.expiry_status}</span></td>
+                `;
+                tbody.appendChild(row);
+            });
+
+            // Show inventory section
+            document.getElementById('inventorySection').style.display = 'block';
+        }
+
+        // ============================================================
+        // HELPER FUNCTIONS
+        // ============================================================
+
+        // Get light background color
+        function getLightColor(color) {
+            const colors = {
+                'green': '#d4edda',
+                'yellow': '#fff3cd',
+                'orange': '#ffe0b2',
+                'red': '#f8d7da',
+                'black': '#e9ecef'
+            };
+            return colors[color] || '#f5f5f5';
+        }
+
+        // Get pill class based on color
+        function getPillClass(color) {
+            const classes = {
+                'green': 'pill-green',
+                'yellow': 'pill-yellow',
+                'orange': 'pill-orange',
+                'red': 'pill-red',
+                'black': 'pill-black'
+            };
+            return classes[color] || 'pill-green';
+        }
+
+        // Set default expiry date to 3 months from now
+        document.addEventListener('DOMContentLoaded', function () {
+            const today = new Date();
+            today.setMonth(today.getMonth() + 3);
+            document.getElementById('expiryDate').value = today.toISOString().split('T')[0];
+        });
+    </script>
+</body>
+
+</html>

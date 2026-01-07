@@ -1,0 +1,12 @@
+# ============================================================
+# Hospital AI Dashboard - Python Dependencies
+# ============================================================
+# Run this command to install all required packages:
+# pip install -r requirements.txt
+# ============================================================
+
+# FastAPI - The web framework for building APIs
+fastapi
+
+# Uvicorn - ASGI server to run FastAPI
+uvicorn

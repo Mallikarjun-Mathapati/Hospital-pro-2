@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <!-- ============================================================
+         HOSPITAL AI DASHBOARD - Main Home Page
+         This is the main landing page that links to all 3 hospital projects
+         ============================================================ -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hospital AI Dashboard</title>
+
+    <!-- ============================================================
+         CSS STYLES - Making the page look nice
+         ============================================================ -->
+    <style>
+        /* ----- RESET AND BASE STYLES ----- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* ----- MAIN CONTAINER ----- */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* ----- HEADER STYLES ----- */
+        header {
+            text-align: center;
+            color: white;
+            padding: 40px 20px;
+            margin-bottom: 40px;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        /* ----- HOSPITAL ICON (Using CSS) ----- */
+        .hospital-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            display: inline-block;
+            background: white;
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            line-height: 100px;
+            color: #667eea;
+        }
+
+        /* Cross symbol for hospital */
+        .hospital-icon::before {
+            content: "+";
+            font-weight: bold;
+        }
+
+        /* ----- DASHBOARD GRID ----- */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            padding: 20px;
+        }
+
+        /* ----- CARD STYLES ----- */
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
+
+        .card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+        }
+
+        /* Card icon container */
+        .card-icon {
+            width: 70px;
+            height: 70px;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            font-size: 2rem;
+        }
+
+        /* Different colors for each card */
+        .card-risk .card-icon {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a5a);
+            color: white;
+        }
+
+        .card-waiting .card-icon {
+            background: linear-gradient(135deg, #4ecdc4, #44a08d);
+            color: white;
+        }
+
+        .card-medicine .card-icon {
+            background: linear-gradient(135deg, #a29bfe, #6c5ce7);
+            color: white;
+        }
+
+        .card h2 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .card p {
+            color: #666;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        /* Card button */
+        .card-btn {
+            display: inline-block;
+            padding: 12px 25px;
+            border-radius: 25px;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+        }
+
+        .card-risk .card-btn {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a5a);
+            color: white;
+        }
+
+        .card-waiting .card-btn {
+            background: linear-gradient(135deg, #4ecdc4, #44a08d);
+            color: white;
+        }
+
+        .card-medicine .card-btn {
+            background: linear-gradient(135deg, #a29bfe, #6c5ce7);
+            color: white;
+        }
+
+        .card:hover .card-btn {
+            transform: scale(1.05);
+        }
+
+        /* ----- ICON STYLING ----- */
+        .icon-plus {
+            font-size: 2.5rem;
+            font-weight: bold;
+        }
+
+        .icon-clock {
+            font-family: 'Times New Roman', serif;
+            font-size: 2rem;
+            font-weight: bold;
+            font-style: italic;
+        }
+
+        .icon-rx {
+            font-family: 'Times New Roman', serif;
+            font-size: 1.8rem;
+            font-weight: bold;
+            font-style: italic;
+        }
+
+        /* ----- FEATURES LIST ----- */
+        .features {
+            list-style: none;
+            margin-bottom: 20px;
+        }
+
+        .features li {
+            padding: 8px 0;
+            color: #555;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Checkmark icon using CSS */
+        .features li::before {
+            content: "✓";
+            color: #4ecdc4;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        /* ----- FOOTER ----- */
+        footer {
+            text-align: center;
+            color: white;
+            padding: 40px 20px;
+            margin-top: 40px;
+        }
+
+        footer p {
+            opacity: 0.8;
+            margin-bottom: 10px;
+        }
+
+
+
+        /* ----- INFO SECTION ----- */
+        .info-section {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            margin: 30px 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .info-section h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+        }
+
+        .info-section p {
+            color: #666;
+            line-height: 1.8;
+        }
+
+        /* ----- RESPONSIVE DESIGN ----- */
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 1.8rem;
+            }
+
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- ============================================================
+         MAIN CONTAINER
+         ============================================================ -->
+    <div class="container">
+
+        <!-- ============================================================
+             HEADER SECTION
+             ============================================================ -->
+        <header>
+            <!-- Hospital Icon (Using CSS) -->
+            <div class="hospital-icon"></div>
+            <h1>Hospital AI Dashboard</h1>
+            <p>Smart Healthcare Management System for Students</p>
+        </header>
+
+        <!-- ============================================================
+             DASHBOARD CARDS GRID
+             Each card links to a different hospital project
+             ============================================================ -->
+        <div class="dashboard-grid">
+
+            <!-- ==================== CARD 1: Patient Risk Checker ==================== -->
+            <a href="patient.html" class="card card-risk">
+                <!-- Icon container with health symbol -->
+                <div class="card-icon">
+                    <!-- Health Plus icon using CSS -->
+                    <span class="icon-plus">+</span>
+                </div>
+                <h2>Patient Risk Checker</h2>
+                <p>Predict patient health risk (Low / Medium / High) based on vital signs and health parameters.</p>
+
+                <!-- Features list -->
+                <ul class="features">
+                    <li>Check blood pressure levels</li>
+                    <li>Analyze blood sugar</li>
+                    <li>Calculate BMI impact</li>
+                    <li>Get health recommendations</li>
+                </ul>
+
+                <!-- Button -->
+                <span class="card-btn">Open Dashboard</span>
+            </a>
+
+            <!-- ==================== CARD 2: Waiting Time Estimator ==================== -->
+            <a href="waiting.html" class="card card-waiting">
+                <!-- Icon container with clock symbol -->
+                <div class="card-icon">
+                    <!-- Clock icon using CSS text -->
+                    <span class="icon-clock">T</span>
+                </div>
+                <h2>Waiting Time Estimator</h2>
+                <p>Estimate appointment waiting time based on queue size and doctor availability.</p>
+
+                <!-- Features list -->
+                <ul class="features">
+                    <li>Real-time queue analysis</li>
+                    <li>Doctor availability check</li>
+                    <li>Time of day adjustment</li>
+                    <li>Wait time predictions</li>
+                </ul>
+
+                <!-- Button -->
+                <span class="card-btn">Open Dashboard</span>
+            </a>
+
+            <!-- ==================== CARD 3: Medicine Stock Tracker ==================== -->
+            <a href="medicine.html" class="card card-medicine">
+                <!-- Icon container with medicine symbol -->
+                <div class="card-icon">
+                    <!-- Rx/Medicine icon using CSS -->
+                    <span class="icon-rx">Rx</span>
+                </div>
+                <h2>Medicine Stock Tracker</h2>
+                <p>Track medicine inventory, predict stock-outs, and monitor expiry dates.</p>
+
+                <!-- Features list -->
+                <ul class="features">
+                    <li>Stock level monitoring</li>
+                    <li>Expiry date alerts</li>
+                    <li>Reorder suggestions</li>
+                    <li>Inventory reports</li>
+                </ul>
+
+                <!-- Button -->
+                <span class="card-btn">Open Dashboard</span>
+            </a>
+
+        </div>
+
+        <!-- ============================================================
+             INFORMATION SECTION
+             ============================================================ -->
+        <div class="info-section">
+            <h3>How to Use This Dashboard</h3>
+            <p>
+                Welcome to the Hospital AI Dashboard! This project contains three mini healthcare
+                management tools designed for educational purposes. Click on any card above to
+                access that specific tool. Each tool has its own Python backend (FastAPI) that
+                processes your data and returns predictions using simple algorithms.
+            </p>
+            <br>
+            <p>
+                <strong>Before using:</strong> Make sure all three Python servers are running:
+            </p>
+            <ul style="margin-left: 20px; color: #666; line-height: 2;">
+                <li>patient_risk_app.py on port 8001</li>
+                <li>waiting_time_app.py on port 8002</li>
+                <li>medicine_stock_app.py on port 8003</li>
+            </ul>
+        </div>
+
+        <!-- ============================================================
+             FOOTER
+             ============================================================ -->
+        <footer>
+            <p>Hospital AI Dashboard - Student Learning Project</p>
+        </footer>
+
+    </div>
+
+    <!-- ============================================================
+         JAVASCRIPT (Minimal - just for any interactive features)
+         ============================================================ -->
+    <script>
+        // Log when page loads (for debugging)
+        console.log("Hospital AI Dashboard loaded successfully!");
+
+        // Add click animation to cards
+        document.querySelectorAll('.card').forEach(function (card) {
+            card.addEventListener('click', function () {
+                // Add a ripple effect class (optional enhancement)
+                console.log("Navigating to: " + this.href);
+            });
+        });
+    </script>
+</body>
+
+</html>
